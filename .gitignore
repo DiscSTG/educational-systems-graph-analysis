@@ -1,0 +1,19 @@
+# Raw datasets - never upload original data
+data/raw/
+
+# Processed datasets may also contain sensitive information
+data/processed/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.vscode/

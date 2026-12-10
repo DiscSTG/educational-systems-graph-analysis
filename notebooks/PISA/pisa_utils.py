@@ -270,6 +270,38 @@ def holm(pvalues) -> np.ndarray:
     return adjusted
 
 
+def variance_components(y, w, index, n_groups):
+    """Ponderirana dekompozicija varijance na dio između i unutar skupina (metoda momenata).
+
+    index su redni brojevi skupina (npr. škola) 0..n_groups-1. Varijanca unutar skupine
+    korigira se za efektivni broj jedinica n_eff = (sum w)^2 / sum w^2, a od opažene varijance
+    prosjeka skupina oduzima se očekivana pogreška prosjeka (sigma_W,j / n_eff,j).
+    Vraća (sigma2_B, sigma2_W).
+    """
+    y = np.asarray(y, dtype=float)
+    w = np.asarray(w, dtype=float)
+    sw = np.bincount(index, w, n_groups)
+    sw2 = np.bincount(index, w ** 2, n_groups)
+    present = sw > 0
+    means = np.divide(np.bincount(index, w * y, n_groups), sw, out=np.zeros(n_groups), where=present)
+    grand = np.sum(w * y) / np.sum(w)
+    within = np.divide(np.bincount(index, w * (y - means[index]) ** 2, n_groups), sw,
+                       out=np.zeros(n_groups), where=present)
+    n_eff = np.divide(sw ** 2, sw2, out=np.ones(n_groups), where=present)
+    within_unbiased = within * n_eff / np.maximum(n_eff - 1, 1e-9)
+    W = sw / sw.sum()
+    sigma_w = np.sum(W * within_unbiased)
+    sigma_b = np.sum(W * (means - grand) ** 2) - np.sum(W * within_unbiased / n_eff)
+    return sigma_b, sigma_w
+
+
+def gini(values) -> float:
+    """Ginijev koeficijent preko sortiranih vrijednosti (0 = jednaka raspodjela); ista formula kao u FOI i OULAD notebookovima."""
+    x = np.sort(np.asarray(values, dtype=float))
+    n = len(x)
+    return float((2 * np.arange(1, n + 1) - n - 1) @ x / (n * x.sum()))
+
+
 # ---------------------------------------------------------------------------
 # Programi i digitalni zadaci (ST436)
 # ---------------------------------------------------------------------------
@@ -316,3 +348,48 @@ TASK_RESPONSE_LABELS = {1: "nikad ili gotovo nikad", 2: "ponekad", 3: "često", 
 def fmt_int(value) -> str:
     """Cijeli broj s razmakom kao separatorom tisućica."""
     return f"{int(round(value)):,}".replace(",", " ")
+
+
+# ---------------------------------------------------------------------------
+# Grafovske značajke učenika iz modela G1 (koriste se u notebookovima 04 i 05)
+# ---------------------------------------------------------------------------
+
+RARE_PREVALENCE = 0.5
+
+
+def task_prevalence(G) -> pd.Series:
+    """Ponderirani udio učenika grafa koji zadatak obavljaju (brid postoji), po zadatku."""
+    students = [n for n, side in G.nodes(data="bipartite") if side == 0]
+    total = sum(G.nodes[n]["tezina_populacije"] for n in students)
+    return pd.Series({t: sum(G.nodes[s]["tezina_populacije"] for s in G.neighbors(("zadatak", t))) / total
+                      for t in TASK_ITEMS})
+
+
+def rare_tasks(G) -> list[str]:
+    """Zadaci koje obavlja manje od polovice populacije učenika grafa (ponderirano)."""
+    prevalence = task_prevalence(G)
+    return [t for t in TASK_ITEMS if prevalence[t] < RARE_PREVALENCE]
+
+
+def student_graph_features(G, rare: list[str]) -> pd.DataFrame:
+    """Mjere vrhova učenika: stupanj, relativni stupanj, ordinalni intenzitet i broj rijetkih zadataka.
+
+    Indeks je redni broj retka učenika u tablici hrvatskih učenika (kao u notebooku 03).
+    """
+    rare_nodes = {("zadatak", t) for t in rare}
+    rows = {}
+    for node, side in G.nodes(data="bipartite"):
+        if side != 0:
+            continue
+        neighbours = G[node]
+        degree = len(neighbours)
+        intensity = sum(attrs["omega"] for attrs in neighbours.values())
+        rows[node[1]] = {
+            "stupanj": degree,
+            "relativni_stupanj": degree / G.nodes[node]["valjanih_odgovora"],
+            "intenzitet": intensity,
+            "prosjecni_intenzitet": intensity / degree if degree else np.nan,
+            "rijetkih_zadataka": sum(1 for t in neighbours if t in rare_nodes),
+            "jednolicni_odgovor": G.nodes[node]["jednolicni_odgovor"],
+        }
+    return pd.DataFrame.from_dict(rows, orient="index").sort_index()

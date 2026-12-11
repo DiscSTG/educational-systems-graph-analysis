@@ -302,6 +302,21 @@ def gini(values) -> float:
     return float((2 * np.arange(1, n + 1) - n - 1) @ x / (n * x.sum()))
 
 
+def weighted_gini(values, weights) -> float:
+    """Ponderirani Ginijev koeficijent: sum_ij w_i w_j |x_i - x_j| / (2 W^2 mu_w).
+
+    Uz jednake težine jednak je funkciji gini. Koristi se za procjenu populacijske vrijednosti s težinama učenika.
+    """
+    x = np.asarray(values, dtype=float)
+    w = np.asarray(weights, dtype=float)
+    order = np.argsort(x, kind="stable")
+    x, w = x[order], w[order]
+    total = w.sum()
+    cumulative = np.cumsum(w)
+    pair_sum = 2 * np.sum(w * x * ((cumulative - w) - (total - cumulative)))
+    return float(pair_sum / (2 * total ** 2 * (np.sum(w * x) / total)))
+
+
 # ---------------------------------------------------------------------------
 # Programi i digitalni zadaci (ST436)
 # ---------------------------------------------------------------------------

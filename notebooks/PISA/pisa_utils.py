@@ -296,7 +296,7 @@ def variance_components(y, w, index, n_groups):
 
 
 def gini(values) -> float:
-    """Ginijev koeficijent preko sortiranih vrijednosti (0 = jednaka raspodjela); ista formula kao u FOI i OULAD notebookovima."""
+    """Ginijev koeficijent preko sortiranih vrijednosti (0 = jednaka raspodjela)."""
     x = np.sort(np.asarray(values, dtype=float))
     n = len(x)
     return float((2 * np.arange(1, n + 1) - n - 1) @ x / (n * x.sum()))

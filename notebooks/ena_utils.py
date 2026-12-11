@@ -174,7 +174,7 @@ def means_rotation(normalized: pd.DataFrame, group_a, group_b) -> SVDResult:
 # ---------------------------------------------------------------------------
 
 def perm_test(x_a: pd.DataFrame, x_b: pd.DataFrame, paired: bool, n_perm: int = 10_000,
-              seed: int = 0, strata=None) -> dict:
+              seed: int = 0, strata=None, clusters=None) -> dict:
     """Test razlike sredina mreža u punom normaliziranom prostoru.
 
     Statistika je T = ||x̄_A - x̄_B|| (euklidska udaljenost sredina skupina; jednaka je
@@ -182,9 +182,13 @@ def perm_test(x_a: pd.DataFrame, x_b: pd.DataFrame, paired: bool, n_perm: int = 
 
     * paired=True: retci x_a i x_b pripadaju istim jedinicama (istim redoslijedom);
       d_u = x_a,u - x_b,u, a nulta razdioba nastaje nasumičnom zamjenom predznaka d_u.
+      Ako su zadani ``clusters`` (oznaka klastera za svaku jedinicu, bez nedostajućih
+      vrijednosti), predznak se mijenja zajednički za sve jedinice istog klastera; tako se
+      poštuje zavisnost unutar klastera (npr. projektnih timova). Jedinice bez klastera
+      treba označiti vlastitom jedinstvenom oznakom.
     * paired=False: oznake skupina permutiraju se (unutar slojeva ``strata``, ako su zadani).
 
-    p = (1 + #{T* >= T}) / (n_perm + 1).
+    p = (1 + #{T* >= T}) / (n_perm + 1); ``n_exceed`` je #{T* >= T}.
     """
     rng = np.random.default_rng(seed)
     A = x_a.to_numpy(dtype=float)
@@ -194,7 +198,14 @@ def perm_test(x_a: pd.DataFrame, x_b: pd.DataFrame, paired: bool, n_perm: int = 
             raise ValueError("Za upareni test x_a i x_b moraju imati iste jedinice.")
         D = A - B
         observed = np.linalg.norm(D.mean(axis=0))
-        signs = rng.choice([-1.0, 1.0], size=(n_perm, len(D)))
+        if clusters is None:
+            signs = rng.choice([-1.0, 1.0], size=(n_perm, len(D)))
+        else:
+            labels = pd.Series(np.asarray(clusters, dtype=object))
+            if len(labels) != len(D) or labels.isna().any():
+                raise ValueError("Svaka jedinica mora imati oznaku klastera.")
+            cluster_index, cluster_names = pd.factorize(labels)
+            signs = rng.choice([-1.0, 1.0], size=(n_perm, len(cluster_names)))[:, cluster_index]
         null = np.linalg.norm(signs @ D / len(D), axis=1)
     else:
         X = np.vstack([A, B])
@@ -211,6 +222,7 @@ def perm_test(x_a: pd.DataFrame, x_b: pd.DataFrame, paired: bool, n_perm: int = 
     return {
         "T": observed,
         "p": (1 + (null >= observed).sum()) / (n_perm + 1),
+        "n_exceed": int((null >= observed).sum()),
         "T_null_mean": null.mean(),
         "T_null_q95": np.quantile(null, 0.95),
         "n_perm": n_perm,

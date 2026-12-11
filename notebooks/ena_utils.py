@@ -290,11 +290,13 @@ def circle_layout(codes: list[str]) -> dict[str, tuple[float, float]]:
 def plot_network(weights: pd.Series, codes: list[str], ax=None, title: str | None = None,
                  scale: float | None = None, signed: bool = False, max_width: float = 14.0,
                  positive_color: str = "#257de0", negative_color: str = "#f47230",
-                 node_color: str = "#666666", label_format: str = "{:.2f}"):
+                 node_color: str = "#666666", label_format: str = "{:.2f}", label_position: float = 0.35):
     """Crta mrežu s bridovima ``weights`` (indeks: nazivi iz ``pair_names``) u fiksnom rasporedu.
 
     Debljina brida proporcionalna je |težini| / ``scale``; isti ``scale`` za više slika
     omogućuje usporedbu debljina. Kod ``signed=True`` boja označava predznak razlike.
+    Oznaka brida stoji na udjelu ``label_position`` duljine brida od prvog čvora, kako se
+    oznake dijagonala koje se sijeku u središtu kruga ne bi preklapale.
     Položaji čvorova nisu ENA položaji (nisu ko-registrirani s točkama jedinica).
     """
     if ax is None:
@@ -309,14 +311,16 @@ def plot_network(weights: pd.Series, codes: list[str], ax=None, title: str | Non
         color = (positive_color if w > 0 else negative_color) if signed else positive_color
         ax.plot([x1, x2], [y1, y2], color=color, linewidth=max_width * abs(w) / scale,
                 solid_capstyle="round", zorder=1, alpha=0.85)
-        ax.text((x1 + x2) / 2, (y1 + y2) / 2, label_format.format(w), ha="center", va="center",
+        lx, ly = x1 + label_position * (x2 - x1), y1 + label_position * (y2 - y1)
+        ax.text(lx, ly, label_format.format(w), ha="center", va="center",
                 fontsize=9, color="#191919", zorder=3,
                 bbox=dict(boxstyle="round,pad=0.2", facecolor="white", edgecolor="none", alpha=0.9))
     for code, (x, y) in pos.items():
         ax.scatter([x], [y], s=120, color=node_color, zorder=2)
         ax.text(x * 1.18, y * 1.18, code, ha="center", va="center", fontsize=10, color="#191919")
+    ys = [y for _, y in pos.values()]
     ax.set_xlim(-1.6, 1.6)
-    ax.set_ylim(-1.45, 1.45)
+    ax.set_ylim(min(ys) * 1.18 - 0.2, max(ys) * 1.18 + 0.2)
     ax.set_aspect("equal")
     ax.axis("off")
     if title:

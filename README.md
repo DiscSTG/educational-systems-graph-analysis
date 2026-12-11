@@ -16,10 +16,11 @@ data/
     PISA/         dekodirani hrvatski podaci; results/ s rezultatima notebookova 02, 04 i 05
     COMPARISON/   mjere iz usporednog notebooka
 notebooks/
-  FOI/          analiza FOI kolegija (01–06)
+  FOI/          analiza FOI kolegija (01–06) i analiza epistemičkih mreža (07)
   OULAD/        analiza OULAD-a (01–06)
   PISA/         analiza PISA 2025 za Hrvatsku (01–06) i pomoćni modul pisa_utils.py
   COMPARISON/   usporedba triju skupova podataka (01)
+  ena_utils.py  pomoćni modul za analizu epistemičkih mreža (ENA)
 ```
 
 Analize pojedinih skupova su samostalne. Usporedba FOI, OULAD i PISA grafova nalazi se isključivo u `notebooks/COMPARISON/01_dataset_comparison.ipynb`. Iznimka su `OULAD/04` i `OULAD/05`, koji su prije PISA dijela usporedili OULAD s FOI-jem i zato izvršavaju FOI notebookove.
@@ -40,6 +41,10 @@ Sve tri cjeline slijede isti tijek:
 - **FOI:** Moodle zapisi aktivnosti i ocjene jednog kolegija Fakulteta organizacije i informatike. Graf povezuje sudionike kolegija s Moodle modulima; težina brida je broj aktivnih dana.
 - **OULAD:** *Open University Learning Analytics Dataset* – registracije, ishodi, procjene i dnevni zapisi aktivnosti u VLE-u za 22 izvedbe 7 kolegija na daljinu. Za svaku izvedbu gradi se zaseban graf studenata i VLE materijala, s brojem aktivnih dana kao težinom brida.
 - **PISA:** upitnik PISA 2025 za petnaestogodišnjake u Hrvatskoj. Graf povezuje učenike s 15 vrsta digitalnih nastavnih zadataka (pitanje ST436); brid je iskaz „barem ponekad”.
+
+FOI ima i dodatni notebook `07_foi_ena.ipynb` izvan zajedničkog tijeka. Primjenjuje analizu epistemičkih mreža (engl. *Epistemic Network Analysis*, ENA) na Moodle zapise: aktivnosti se kodiraju u četiri vrste (materijali, provjere, projekt, praćenje napretka), a za iste studente uspoređuje se koje se vrste aktivnosti pojavljuju zajedno unutar sesija u prvoj i drugoj fazi kolegija (do prvog, odnosno drugog kolokvija). Uz glavni permutacijski test uključuje provjere po bridovima, test koji uzima u obzir projektne timove i analize osjetljivosti na prag uključivanja i kodiranje. Implementacija je pojednostavljena ENA, bez ko-registriranih položaja čvorova.
+
+Pomoćni modul `notebooks/ena_utils.py` sadrži funkcije koje notebook koristi: akumulaciju zajedničkih pojavljivanja kodova po stanzi, normalizaciju, SVD, permutacijski test razlike sredina (uz mogućnost zajedničke zamjene predznaka unutar klastera), testove po bridovima s Holmovom korekcijom i bootstrap intervalima te crtanje mreža.
 
 ## Podaci
 
@@ -64,6 +69,7 @@ Unutar svakog skupa notebookovi se izvršavaju redom `01` → `06`. Neki noteboo
 | `FOI/04` | izvršava `FOI/03` |
 | `FOI/05` | izvršava `FOI/03`; čita `data/raw/FOI/anonimizirani_moodle/grades_anonymized.csv` |
 | `FOI/06` | izvršava `FOI/04` i `FOI/05` bez permutacijskog testa, čiji se rezultat čita iz **spremljenog izlaza** `FOI/05` |
+| `FOI/07` | `data/raw/FOI/anonimizirani_moodle/` (zapisi i ocjene); uvozi `notebooks/ena_utils.py` |
 | `OULAD/01`, `OULAD/02`, `OULAD/03` | `data/raw/OULAD/` |
 | `OULAD/04` | izvršava `OULAD/03` i `FOI/03` |
 | `OULAD/05` | izvršava `OULAD/03` i `FOI/05` (bez permutacijskog testa; rezultat iz spremljenog izlaza `FOI/05`) |
@@ -75,7 +81,7 @@ Unutar svakog skupa notebookovi se izvršavaju redom `01` → `06`. Neki noteboo
 | `PISA/06` | izvršava `PISA/03`; čita rezultate notebookova `02`, `04` i `05` |
 | `COMPARISON/01` | izvršava `FOI/03`, `OULAD/03` i `PISA/03`; za provjeru čita `results/04_graph_results.pkl` i spremljene izlaze `OULAD/04`; piše `data/processed/COMPARISON/01_structure_measures.pkl` |
 
-Potreban redoslijed je zato **FOI 01–06 → OULAD 01–06 → PISA 01–06 → COMPARISON 01**. `FOI/05` mora biti izvršen prije `FOI/06` i `OULAD/05`, a `OULAD/04` prije `COMPARISON/01`.
+Potreban redoslijed je zato **FOI 01–06 → OULAD 01–06 → PISA 01–06 → COMPARISON 01**. `FOI/05` mora biti izvršen prije `FOI/06` i `OULAD/05`, a `OULAD/04` prije `COMPARISON/01`. `FOI/07` ne ovisi o drugim notebookovima i može se izvršiti u bilo kojem trenutku.
 
 Notebookovi se pokreću iz bilo kojeg poddirektorija repozitorija: korijen projekta pronalazi se prema mapama `data/raw` i `notebooks`. Svi notebookovi izvršeni su u ovoj strukturi direktorija od početka do kraja (`jupyter nbconvert --execute`) bez pogrešaka.
 

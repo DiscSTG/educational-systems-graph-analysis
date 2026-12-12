@@ -18,12 +18,17 @@ data/
 notebooks/
   FOI/          analiza FOI kolegija (01–06) i analiza epistemičkih mreža (07)
   OULAD/        analiza OULAD-a (01–06) i analiza epistemičkih mreža (07)
-  PISA/         analiza PISA 2025 za Hrvatsku (01–06) i pomoćni modul pisa_utils.py
-  COMPARISON/   usporedba triju skupova podataka (01)
+  PISA/         analiza PISA 2025 za Hrvatsku (01–06), analiza u stilu ENA-e (07) i pomoćni modul pisa_utils.py
+  COMPARISON/   usporedba strukturnih mjera (01) i završna sinteza triju konteksta (02)
   ena_utils.py  pomoćni modul za analizu epistemičkih mreža (ENA)
 ```
 
-Analize pojedinih skupova su samostalne. Usporedba FOI, OULAD i PISA grafova nalazi se isključivo u `notebooks/COMPARISON/01_dataset_comparison.ipynb`. Iznimka su `OULAD/04` i `OULAD/05`, koji su prije PISA dijela usporedili OULAD s FOI-jem i zato izvršavaju FOI notebookove.
+Analize pojedinih skupova su samostalne. Usporedba triju skupova nalazi se u mapi `notebooks/COMPARISON/`:
+
+- `01_dataset_comparison.ipynb` računa sedam strukturnih mjera binarnih grafova istom funkcijom za FOI, 22 OULAD izvedbe i PISA-u i razlikuje matematičku, konstrukcijsku i interpretacijsku usporedivost;
+- `02_cross_context_synthesis.ipynb` povezuje rezultate grafova, ENA i ENA-style analiza i modela strojnog učenja svih triju konteksta. Ne provodi nove analize: vrijednosti čita iz spremljenih izlaza izvršenih notebookova i provjerava ih prema očekivanim vrijednostima.
+
+Iznimka su `OULAD/04` i `OULAD/05`, koji su prije PISA dijela usporedili OULAD s FOI-jem i zato izvršavaju FOI notebookove.
 
 ## Tijek analize
 
@@ -70,6 +75,15 @@ Ovo je pojednostavljena analiza u stilu ENA-e s dnevnim stanzama, bez redoslijed
 - nedokumentirano značenje vrsta aktivnosti;
 - rezultati opisuju povezanost, a ne uzročnost.
 
+PISA ima dodatni notebook `07_pisa_ena_style.ipynb`, izvan zajedničkog tijeka. Ispituje razlikuju li se obrazovni programi (gimnazije, četverogodišnji i petogodišnji strukovni, trogodišnji strukovni) po tome koje digitalne aktivnosti učenici prijavljuju zajedno. PISA podaci nemaju vremenski slijed ni sesije, pa to nije ENA nego analiza u stilu ENA-e: stanza je odgovor jednog učenika na pitanje ST436.
+
+- **Kontrola stupnja i učestalosti:** mreža programa uspoređuje se s curveball nul-modelom koji unutar programa čuva broj aktivnosti svakog učenika i učestalost svake aktivnosti (omjer opaženog i očekivanog zajedničkog pojavljivanja).
+- **Nesigurnost:** težine `W_FSTUWT`, 80 BRR-Fay replika, 10 plausible values uz Rubinova pravila i Holmova korekcija.
+- **Glavni rezultat:** programi se jako razlikuju po učestalosti aktivnosti i raspodjeli njihova broja, ali nijedna od 315 razlika omjera nije značajna nakon Holmove korekcije. Razlika u strukturi zajedničkog prijavljivanja nije utvrđena, uz ograničenu snagu testa.
+- **Ograničenja:** potpuni odgovor na svih 15 stavki daje 84,8 % gimnazijalaca i 56,1 % učenika trogodišnjih strukovnih programa; jednolični odgovori; program se gotovo poklapa sa školom.
+
+Pomoćni modul `notebooks/PISA/pisa_utils.py` koriste svi PISA notebookovi: putanje podataka, dekodiranje nedostajućih vrijednosti, ponderirane statistike, BRR uz plausible values, Holmova korekcija, Gini koeficijenti i grafovske značajke učenika.
+
 Pomoćni modul `notebooks/ena_utils.py` sadrži funkcije koje koriste oba ENA notebooka (`FOI/07` i `OULAD/07`): akumulaciju zajedničkih pojavljivanja kodova po stanzi, normalizaciju, SVD, permutacijski test razlike sredina (uz mogućnost zajedničke zamjene predznaka unutar klastera), testove po bridovima s Holmovom korekcijom i bootstrap intervalima te crtanje mreža.
 
 ## Podaci
@@ -83,7 +97,8 @@ Izvorni i obrađeni podaci ne nalaze se u repozitoriju (`data/raw/` i `data/proc
   | FOI | `data/raw/FOI/anonimizirani_moodle/` (`logs_anonymized.csv`, `grades_anonymized.csv`) |
   | OULAD | `data/raw/OULAD/` (`courses.csv`, `assessments.csv`, `vle.csv`, `studentInfo.csv`, `studentRegistration.csv`, `studentAssessment.csv`, `studentVle.csv`) |
   | PISA | `data/raw/PISA/` (javne datoteke OECD-a `CY09_MS_STU_PUF/`, `CY09_MS_SCH_PUF/` i codebook `PISA2025_Codebook.xlsx`) |
-- **Obrađene podatke** pišu samo PISA notebookovi (`data/processed/PISA/`) i COMPARISON (`data/processed/COMPARISON/`). FOI i OULAD notebookovi ne spremaju obrađene podatke: kasniji notebookovi ponovno izvršavaju ranije.
+- **Obrađene podatke** pišu samo PISA notebookovi 01, 02, 04 i 05 (`data/processed/PISA/`) i `COMPARISON/01` (`data/processed/COMPARISON/`). FOI i OULAD notebookovi ne spremaju obrađene podatke: kasniji notebookovi ponovno izvršavaju ranije.
+- **Spremljeni izlazi notebookova** (ispisi i tablice u datotekama `.ipynb`) jesu u repozitoriju. Na njima se temelji `COMPARISON/02`, pa se on, za razliku od ostalih notebookova, može izvršiti na čistom klonu bez mape `data/`.
 
 ## Redoslijed izvršavanja i ovisnosti
 
@@ -106,11 +121,15 @@ Unutar svakog skupa notebookovi se izvršavaju redom `01` → `06`. Neki noteboo
 | `PISA/03` | `data/processed/PISA/` |
 | `PISA/04`, `PISA/05` | izvršavaju `PISA/03`; pišu `results/04_graph_results.pkl` i `results/05_ml_results.pkl` |
 | `PISA/06` | izvršava `PISA/03`; čita rezultate notebookova `02`, `04` i `05` |
+| `PISA/07` | `data/processed/PISA/hrv_students.pkl` i `hrv_metadata.pkl` (iz `PISA/01`), `data/raw/PISA/PISA2025_Codebook.xlsx`; uvozi `pisa_utils.py`; ne sprema rezultate |
 | `COMPARISON/01` | izvršava `FOI/03`, `OULAD/03` i `PISA/03`; za provjeru čita `results/04_graph_results.pkl` i spremljene izlaze `OULAD/04`; piše `data/processed/COMPARISON/01_structure_measures.pkl` |
+| `COMPARISON/02` | samo **spremljeni izlazi** notebookova `FOI/03`, `FOI/05`, `FOI/07`, `OULAD/04`, `OULAD/05`, `OULAD/07`, `PISA/03`, `PISA/04`, `PISA/05`, `PISA/07` i `COMPARISON/01`; ne čita `data/` i ništa ne sprema |
 
-Potreban redoslijed je zato **FOI 01–06 → OULAD 01–06 → PISA 01–06 → COMPARISON 01**. `FOI/05` mora biti izvršen prije `FOI/06` i `OULAD/05`, a `OULAD/04` prije `COMPARISON/01`. `FOI/07` i `OULAD/07` ne ovise o drugim notebookovima i mogu se izvršiti u bilo kojem trenutku.
+Potreban redoslijed je zato **FOI 01–07 → OULAD 01–07 → PISA 01–07 → COMPARISON 01 → COMPARISON 02**. `FOI/05` mora biti izvršen prije `FOI/06` i `OULAD/05`, a `OULAD/04` prije `COMPARISON/01`. `FOI/07` i `OULAD/07` ne ovise o drugim notebookovima, a `PISA/07` samo o podacima iz `PISA/01`. `COMPARISON/02` izvršava se posljednji: ako se neki izvorni notebook ponovno izvrši i njegov se rezultat promijeni, provjere u `COMPARISON/02` javljaju neslaganje i notebook se zaustavlja.
 
-Notebookovi se pokreću iz bilo kojeg poddirektorija repozitorija: korijen projekta pronalazi se prema mapama `data/raw` i `notebooks`. Svi notebookovi izvršeni su u ovoj strukturi direktorija od početka do kraja (`jupyter nbconvert --execute`) bez pogrešaka.
+Notebookovi se pokreću iz bilo kojeg poddirektorija repozitorija: korijen projekta pronalazi se prema mapama `data/raw` i `notebooks` (`COMPARISON/02` prema mapi `notebooks` i datoteci `README.md`, jer ne treba podatke). Svi notebookovi izvršeni su u ovoj strukturi direktorija od početka do kraja (`jupyter nbconvert --execute`) bez pogrešaka.
+
+**Što član tima treba pribaviti:** za sve notebookove osim `COMPARISON/02` potrebni su izvorni podaci u `data/raw/` (tablica u odjeljku *Podaci*). Obrađene podatke u `data/processed/` stvaraju sami notebookovi (`PISA/01`, `PISA/02`, `PISA/04`, `PISA/05` i `COMPARISON/01`) pa se ne pribavljaju zasebno. `COMPARISON/02` treba samo repozitorij i Python okruženje.
 
 ## Okruženje
 
